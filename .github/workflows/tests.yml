@@ -1,0 +1,33 @@
+name: Unit tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # Only what the tests need (MLflow / Streamlit are not required here)
+      - name: Install dependencies
+        run: pip install "scikit-learn>=1.4" pandas numpy pytest
+
+      - name: Run unit tests (pytest)
+        run: pytest -v --junitxml=reports/junit.xml
+
+      - name: Run unit tests (unittest)
+        if: success() || failure()        # run even if the pytest step failed
+        run: python run_unittest.py
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-reports
+          path: reports/*.xml
